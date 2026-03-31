@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customers | Arhaan Tech Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'DM Sans', sans-serif; background: #f8fafc; color: #1a1a1a; display: flex; min-height: 100vh; }
+    .sidebar { width: 220px; background: #042C53; min-height: 100vh; padding: 1.5rem 1rem; position: fixed; top: 0; left: 0; display: flex; flex-direction: column; gap: 4px; }
+    .sidebar-logo { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: #fff; padding: 0.5rem 0.75rem 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 0.5rem; }
+    .sidebar-logo span { color: #378ADD; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; color: #85B7EB; font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none; transition: all 0.15s; }
+    .nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-item.active { background: rgba(55,138,221,0.2); color: #fff; }
+    .sidebar-bottom { margin-top: auto; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.1); }
+    .admin-info { padding: 10px 12px; font-size: 12px; color: #85B7EB; }
+    .main { margin-left: 220px; flex: 1; padding: 2rem; }
+    .page-title { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; color: #042C53; margin-bottom: 0.5rem; }
+    .page-subtitle { font-size: 14px; color: #6b7280; margin-bottom: 2rem; }
+    .search-input { padding: 8px 14px; border-radius: 8px; border: 1px solid #e5e7eb; font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; width: 280px; margin-bottom: 1.5rem; }
+    .search-input:focus { border-color: #378ADD; }
+    .table-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; font-size: 12px; color: #6b7280; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; padding: 12px 16px; border-bottom: 1px solid #e5e7eb; background: #f8fafc; }
+    td { padding: 14px 16px; font-size: 14px; border-bottom: 1px solid #f1f5f9; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+    .avatar { width: 36px; height: 36px; border-radius: 50%; background: #E6F1FB; color: #042C53; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
+    .orders-count { background: #E6F1FB; color: #042C53; border-radius: 6px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <div id="loader" style="position:fixed;inset:0;background:#042C53;z-index:9999;display:flex;align-items:center;justify-content:center;">
+      <div style="text-align:center;color:#fff;font-family:DM Sans,sans-serif;">
+        <div style="font-size:32px;margin-bottom:12px">⚡</div>
+        <div style="font-size:16px;font-weight:600;">Arhaan Tech Admin</div>
+      </div>
+    </div>
+    <div class="sidebar">
+    <div class="sidebar-logo">Arhaan<span>Tech</span><br><span style="font-size:11px;color:#85B7EB;font-family:DM Sans;font-weight:400;">Admin Panel</span></div>
+    <a href="dashboard.html" class="nav-item"><span>📊</span> Dashboard</a>
+    <a href="orders.html" class="nav-item"><span>📦</span> Orders</a>
+    <a href="customers.html" class="nav-item active"><span>👥</span> Customers</a>
+    <div class="sidebar-bottom">
+      <div class="admin-info" id="admin-info">Loading...</div>
+      <a class="nav-item" onclick="logout()" style="color:#f87171;cursor:pointer"><span>🚪</span> Logout</a>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="page-title">Customers</div>
+    <div class="page-subtitle">All registered customers</div>
+    <input class="search-input" placeholder="🔍 Search customers..." oninput="searchCustomers(this.value)" />
+    <div class="table-card">
+      <table>
+        <thead><tr><th></th><th>Name</th><th>Email</th><th>Phone</th><th>Address</th><th>Member Since</th><th>Orders</th></tr></thead>
+        <tbody id="customers-tbody"><tr><td colspan="6" style="text-align:center;padding:2rem;color:#6b7280">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore.js";
+
+    // Simple auth check
+    if (localStorage.getItem('arhaan_admin') !== 'true') {
+      window.location.replace('index.html');
+    }
+    document.getElementById('loader').style.display = 'none';
+    document.getElementById('admin-info').textContent = '👤 Arhaan';
+
+    window.logout = function() {
+      localStorage.removeItem('arhaan_admin');
+      window.location.replace('index.html');
+    };
+
+    const shopApp = initializeApp({
+      apiKey: "AIzaSyBsvQD_h8-UCpt3FjcJC5rCFkoGagCmZo4",
+      authDomain: "arhaan-tech.firebaseapp.com",
+      projectId: "arhaan-tech",
+      storageBucket: "arhaan-tech.firebasestorage.app",
+      messagingSenderId: "378370431321",
+      appId: "1:378370431321:web:c3e01ee291112ec24e9448"
+    }, 'shop');
+    const db = getFirestore(shopApp);
+
+    // Load data
+        await loadCustomers();
+
+    async function loadCustomers() {
+      const [custSnap, ordersSnap] = await Promise.all([
+        getDocs(collection(db, 'customers')),
+        getDocs(collection(db, 'orders'))
+      ]);
+
+      // Count orders per customer email
+      const orderCounts = {};
+      ordersSnap.forEach(d => {
+        const email = d.data().email;
+        if (email) orderCounts[email] = (orderCounts[email]||0) + 1;
+      });
+
+      window.allCustomers = [];
+      custSnap.forEach(d => allCustomers.push({ id: d.id, ...d.data() }));
+      window.allCustomers.sort((a,b) => (b.createdAt?.seconds||0) - (a.createdAt?.seconds||0));
+
+      renderCustomers(window.allCustomers, orderCounts);
+    }
+
+    function renderCustomers(customers, orderCounts) {
+      const tbody = document.getElementById('customers-tbody');
+      if (customers.length === 0) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:#6b7280">No customers yet</td></tr>'; return; }
+      tbody.innerHTML = customers.map(c => {
+        const date = c.createdAt ? new Date(c.createdAt.seconds*1000).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' }) : 'N/A';
+        const initial = (c.name||'?')[0].toUpperCase();
+        const orders = orderCounts?.[c.email] || 0;
+        return `<tr>
+          <td><div class="avatar">${initial}</div></td>
+          <td style="font-weight:600">${c.name||'N/A'}</td>
+          <td style="color:#6b7280">${c.email||'N/A'}</td>
+          <td style="font-family:JetBrains Mono,monospace;font-size:12px">${c.phone||'N/A'}</td>
+          <td style="color:#6b7280;font-size:13px;max-width:200px">${c.address||'N/A'}</td>
+          <td style="color:#6b7280;font-size:13px">${date}</td>
+          <td><span class="orders-count">${orders} order${orders!==1?'s':''}</span></td>
+        </tr>`;
+      }).join('');
+    }
+
+    window.searchCustomers = function(q) {
+      q = q.toLowerCase();
+      const filtered = window.allCustomers.filter(c => (c.name||'').toLowerCase().includes(q) || (c.email||'').toLowerCase().includes(q) || (c.phone||'').includes(q));
+      renderCustomers(filtered);
+    };
+  </script>
+</body>
+</html>

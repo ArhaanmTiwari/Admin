@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orders | Arhaan Tech Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore-compat.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'DM Sans', sans-serif; background: #f8fafc; color: #1a1a1a; display: flex; min-height: 100vh; }
+    .sidebar { width: 220px; background: #042C53; min-height: 100vh; padding: 1.5rem 1rem; position: fixed; top: 0; left: 0; display: flex; flex-direction: column; gap: 4px; }
+    .sidebar-logo { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: #fff; padding: 0.5rem 0.75rem 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 0.5rem; }
+    .sidebar-logo span { color: #378ADD; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; color: #85B7EB; font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none; transition: all 0.15s; }
+    .nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-item.active { background: rgba(55,138,221,0.2); color: #fff; }
+    .sidebar-bottom { margin-top: auto; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.1); }
+    .main { margin-left: 220px; flex: 1; padding: 2rem; }
+    .page-title { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; color: #042C53; margin-bottom: 0.5rem; }
+    .page-subtitle { font-size: 14px; color: #6b7280; margin-bottom: 2rem; }
+    .filters { display: flex; gap: 10px; margin-bottom: 1.5rem; flex-wrap: wrap; align-items: center; }
+    .filter-btn { padding: 7px 16px; border-radius: 8px; border: 1px solid #e5e7eb; background: #fff; font-size: 13px; font-weight: 500; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+    .filter-btn:hover, .filter-btn.active { background: #042C53; color: #fff; border-color: #042C53; }
+    .search-input { padding: 8px 14px; border-radius: 8px; border: 1px solid #e5e7eb; font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; width: 240px; }
+    .search-input:focus { border-color: #378ADD; }
+    .table-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; font-size: 12px; color: #6b7280; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; padding: 12px 16px; border-bottom: 1px solid #e5e7eb; background: #f8fafc; }
+    td { padding: 14px 16px; font-size: 14px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+    .status-badge { padding: 4px 12px; border-radius: 100px; font-size: 12px; font-weight: 600; }
+    .status-received { background: #dbeafe; color: #1d4ed8; }
+    .status-processing { background: #fef3c7; color: #d97706; }
+    .status-shipped { background: #e0e7ff; color: #4338ca; }
+    .status-delivered { background: #dcfce7; color: #16a34a; }
+    .btn-view { padding: 5px 12px; background: #E6F1FB; color: #042C53; border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+    .btn-view:hover { background: #B5D4F4; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 1000; backdrop-filter: blur(4px); }
+    .modal-overlay.open { display: flex; }
+    .modal { background: #fff; border-radius: 20px; padding: 2rem; max-width: 580px; width: 90%; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+    .modal-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: #042C53; }
+    .close-btn { background: #f1f5f9; border: none; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; font-size: 16px; }
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+    .info-item label { font-size: 12px; color: #6b7280; font-weight: 500; display: block; margin-bottom: 3px; }
+    .info-item span { font-size: 14px; font-weight: 500; color: #1a1a1a; }
+    .timeline { margin-bottom: 1.5rem; }
+    .timeline-title { font-size: 13px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1rem; }
+    .timeline-item { display: flex; gap: 14px; margin-bottom: 1rem; position: relative; }
+    .timeline-dot { width: 12px; height: 12px; border-radius: 50%; background: #e5e7eb; border: 2px solid #e5e7eb; flex-shrink: 0; margin-top: 3px; position: relative; z-index: 1; }
+    .timeline-dot.done { background: #16a34a; border-color: #16a34a; }
+    .timeline-dot.current { background: #378ADD; border-color: #378ADD; box-shadow: 0 0 0 4px rgba(55,138,221,0.2); }
+    .timeline-item:not(:last-child)::before { content: ''; position: absolute; left: 5px; top: 15px; width: 2px; height: calc(100% + 4px); background: #e5e7eb; }
+    .timeline-item.done-line:not(:last-child)::before { background: #16a34a; }
+    .timeline-label { font-size: 14px; font-weight: 600; color: #1a1a1a; }
+    .timeline-date { font-size: 12px; color: #6b7280; margin-top: 2px; }
+    .status-update { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 12px; padding: 1.25rem; }
+    .status-update h4 { font-size: 14px; font-weight: 700; color: #042C53; margin-bottom: 1rem; }
+    .status-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1rem; }
+    .status-update-btn { padding: 8px 16px; border-radius: 8px; border: 2px solid; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; background: #fff; transition: all 0.15s; }
+    .s-received { color: #1d4ed8; border-color: #1d4ed8; }
+    .s-processing { color: #d97706; border-color: #d97706; }
+    .s-shipped { color: #4338ca; border-color: #4338ca; }
+    .s-delivered { color: #16a34a; border-color: #16a34a; }
+    .s-received.sel { background: #1d4ed8; color: #fff; }
+    .s-processing.sel { background: #d97706; color: #fff; }
+    .s-shipped.sel { background: #4338ca; color: #fff; }
+    .s-delivered.sel { background: #16a34a; color: #fff; }
+    .btn-save { width: 100%; padding: 11px; background: #042C53; color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: background 0.2s; }
+    .btn-save:hover { background: #185FA5; }
+    .email-section { background: #f0fdf4; border: 1px solid #86efac; border-radius: 12px; padding: 1.25rem; margin-top: 1rem; }
+    .email-section h4 { font-size: 14px; font-weight: 700; color: #16a34a; margin-bottom: 1rem; }
+    .email-input { width: 100%; padding: 8px 12px; border: 1px solid #86efac; border-radius: 8px; font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; margin-bottom: 8px; background: #fff; }
+    .email-textarea { width: 100%; padding: 8px 12px; border: 1px solid #86efac; border-radius: 8px; font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; margin-bottom: 8px; min-height: 80px; resize: vertical; background: #fff; }
+    .btn-email { width: 100%; padding: 11px; background: #16a34a; color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; margin-top: 4px; }
+    .btn-email:hover { background: #15803d; }
+  </style>
+</head>
+<body>
+
+  <div id="loader" style="position:fixed;inset:0;background:#042C53;z-index:9999;display:flex;align-items:center;justify-content:center;">
+    <div style="text-align:center;color:#fff;font-family:DM Sans,sans-serif;">
+      <div style="font-size:32px;margin-bottom:12px">⚡</div>
+      <div style="font-size:16px;font-weight:600;">Arhaan Tech Admin</div>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="sidebar-logo">Arhaan<span>Tech</span><br><span style="font-size:11px;color:#85B7EB;font-weight:400;">Admin Panel</span></div>
+    <a href="dashboard.html" class="nav-item">📊 Dashboard</a>
+    <a href="orders.html" class="nav-item active">📦 Orders</a>
+    <a href="customers.html" class="nav-item">👥 Customers</a>
+    <div class="sidebar-bottom">
+      <div style="padding:10px 12px;font-size:12px;color:#85B7EB;">👤 Arhaan</div>
+      <a class="nav-item" onclick="logout()" style="color:#f87171;cursor:pointer">🚪 Logout</a>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="page-title">Orders</div>
+    <div class="page-subtitle">Manage and update all customer orders</div>
+    <div class="filters">
+      <button class="filter-btn active" onclick="filterOrders('all', this)">All</button>
+      <button class="filter-btn" onclick="filterOrders('Received', this)">Received</button>
+      <button class="filter-btn" onclick="filterOrders('Processing', this)">Processing</button>
+      <button class="filter-btn" onclick="filterOrders('Shipped', this)">Shipped</button>
+      <button class="filter-btn" onclick="filterOrders('Delivered', this)">Delivered</button>
+      <input class="search-input" placeholder="🔍 Search by name or phone..." oninput="searchOrders(this.value)" />
+    </div>
+    <div class="table-card">
+      <table>
+        <thead><tr><th>Order ID</th><th>Customer</th><th>Items</th><th>Amount</th><th>Phone</th><th>Status</th><th>Date</th><th></th></tr></thead>
+        <tbody id="orders-tbody"><tr><td colspan="8" style="text-align:center;padding:2rem;color:#6b7280">Loading orders...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- MODAL -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="modal-title">Order Details</div>
+        <button class="close-btn" onclick="closeModal()">✕</button>
+      </div>
+      <div class="info-grid" id="modal-info"></div>
+      <div class="timeline" id="modal-timeline"></div>
+      <div class="status-update">
+        <h4>Update Order Status</h4>
+        <div class="status-btns">
+          <button class="status-update-btn s-received" onclick="selectStatus('Received', this)">📥 Received</button>
+          <button class="status-update-btn s-processing" onclick="selectStatus('Processing', this)">⚙️ Processing</button>
+          <button class="status-update-btn s-shipped" onclick="selectStatus('Shipped', this)">🚚 Shipped</button>
+          <button class="status-update-btn s-delivered" onclick="selectStatus('Delivered', this)">✅ Delivered</button>
+        </div>
+        <button class="btn-save" id="btn-save" onclick="saveStatus()">Save Status</button>
+      </div>
+      <div class="email-section">
+        <h4>📧 Email Customer</h4>
+        <input class="email-input" id="email-subject" placeholder="Subject e.g. Your order has shipped!" />
+        <textarea class="email-textarea" id="email-message" placeholder="Write your message..."></textarea>
+        <button class="btn-email" id="btn-email" onclick="sendEmail()">📧 Send Email</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Auth check
+    if (localStorage.getItem('arhaan_admin') !== 'true') {
+      window.location.replace('index.html');
+    }
+    document.getElementById('loader').style.display = 'none';
+
+    function logout() {
+      localStorage.removeItem('arhaan_admin');
+      window.location.replace('index.html');
+    }
+
+    // Firebase compat
+    firebase.initializeApp({
+      apiKey: "AIzaSyBsvQD_h8-UCpt3FjcJC5rCFkoGagCmZo4",
+      authDomain: "arhaan-tech.firebaseapp.com",
+      projectId: "arhaan-tech",
+      storageBucket: "arhaan-tech.firebasestorage.app",
+      messagingSenderId: "378370431321",
+      appId: "1:378370431321:web:c3e01ee291112ec24e9448"
+    });
+    const db = firebase.firestore();
+
+    let allOrders = [];
+    let currentOrderId = null;
+    let selectedStatus = null;
+
+    // Load orders
+    async function loadOrders() {
+      const snap = await db.collection('orders').get();
+      allOrders = [];
+      snap.forEach(d => allOrders.push({ id: d.id, ...d.data() }));
+      allOrders.sort((a,b) => (b.createdAt?.seconds||0) - (a.createdAt?.seconds||0));
+      renderOrders(allOrders);
+    }
+
+    function renderOrders(orders) {
+      const tbody = document.getElementById('orders-tbody');
+      if (orders.length === 0) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:2rem;color:#6b7280">No orders found</td></tr>'; return; }
+      tbody.innerHTML = orders.map(o => {
+        const date = o.createdAt ? new Date(o.createdAt.seconds*1000).toLocaleDateString('en-IN') : 'N/A';
+        const status = o.status || 'Received';
+        const cls = status.toLowerCase();
+        return `<tr>
+          <td style="font-family:JetBrains Mono,monospace;font-size:12px;font-weight:700">${o.orderId||'N/A'}</td>
+          <td><div style="font-weight:600">${o.name||'N/A'}</div><div style="font-size:12px;color:#6b7280">${o.email||''}</div></td>
+          <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${o.items||'N/A'}</td>
+          <td style="font-weight:700;color:#042C53">₹${o.total||o.amount||0}</td>
+          <td style="font-family:JetBrains Mono,monospace;font-size:12px">${o.phone||'N/A'}</td>
+          <td><span class="status-badge status-${cls}">${status}</span></td>
+          <td style="color:#6b7280;font-size:13px">${date}</td>
+          <td><button class="btn-view" onclick="openOrder('${o.id}')">View →</button></td>
+        </tr>`;
+      }).join('');
+    }
+
+    function filterOrders(status, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const filtered = status === 'all' ? allOrders : allOrders.filter(o => (o.status||'Received') === status);
+      renderOrders(filtered);
+    }
+
+    function searchOrders(q) {
+      q = q.toLowerCase();
+      const filtered = allOrders.filter(o => (o.name||'').toLowerCase().includes(q) || (o.phone||'').includes(q) || (o.email||'').toLowerCase().includes(q));
+      renderOrders(filtered);
+    }
+
+    function openOrder(id) {
+      const o = allOrders.find(o => o.id === id);
+      if (!o) return;
+      currentOrderId = id;
+      selectedStatus = o.status || 'Received';
+
+      document.getElementById('modal-title').textContent = o.orderId || 'Order Details';
+      document.getElementById('modal-info').innerHTML = `
+        <div class="info-item"><label>Customer</label><span>${o.name||'N/A'}</span></div>
+        <div class="info-item"><label>Email</label><span>${o.email||'N/A'}</span></div>
+        <div class="info-item"><label>Phone</label><span>${o.phone||'N/A'}</span></div>
+        <div class="info-item"><label>Amount</label><span style="font-weight:700;color:#042C53">₹${o.total||o.amount||0}</span></div>
+        <div class="info-item" style="grid-column:1/-1"><label>Address</label><span>${o.address||'N/A'}</span></div>
+        <div class="info-item" style="grid-column:1/-1"><label>Items</label><span>${o.items||'N/A'}</span></div>
+      `;
+
+      // Timeline
+      const statuses = ['Received','Processing','Shipped','Delivered'];
+      const currentIdx = statuses.indexOf(o.status||'Received');
+      const log = o.statusLog || [];
+      const timeline = statuses.map((s,i) => {
+        const logEntry = log.find(l => l.status === s);
+        const date = logEntry ? new Date(logEntry.timestamp?.seconds*1000||logEntry.timestamp).toLocaleString('en-IN') : (i===0&&o.createdAt ? new Date(o.createdAt.seconds*1000).toLocaleString('en-IN') : '');
+        const isDone = i < currentIdx;
+        const isCurrent = i === currentIdx;
+        return `<div class="timeline-item ${isDone?'done-line':''}">
+          <div class="timeline-dot ${isDone?'done':''} ${isCurrent?'current':''}"></div>
+          <div>
+            <div class="timeline-label">${s}</div>
+            <div class="timeline-date">${date||(isDone||isCurrent?'In progress':'Pending')}</div>
+          </div>
+        </div>`;
+      }).join('');
+      document.getElementById('modal-timeline').innerHTML = `<div class="timeline-title">Order Timeline</div>${timeline}`;
+
+      // Highlight current status
+      document.querySelectorAll('.status-update-btn').forEach(b => b.classList.remove('sel'));
+      const map = {Received:'s-received',Processing:'s-processing',Shipped:'s-shipped',Delivered:'s-delivered'};
+      const activeBtn = document.querySelector(`.${map[selectedStatus]}`);
+      if (activeBtn) activeBtn.classList.add('sel');
+
+      document.getElementById('modal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('open');
+      currentOrderId = null;
+    }
+
+    function selectStatus(status, btn) {
+      selectedStatus = status;
+      document.querySelectorAll('.status-update-btn').forEach(b => b.classList.remove('sel'));
+      btn.classList.add('sel');
+    }
+
+    async function saveStatus() {
+      if (!currentOrderId || !selectedStatus) return;
+      const btn = document.getElementById('btn-save');
+      btn.textContent = 'Saving...';
+      btn.disabled = true;
+      try {
+        await db.collection('orders').doc(currentOrderId).update({
+          status: selectedStatus,
+          statusLog: firebase.firestore.FieldValue.arrayUnion({
+            status: selectedStatus,
+            timestamp: new Date()
+          })
+        });
+        btn.textContent = '✅ Saved!';
+        setTimeout(async () => {
+          closeModal();
+          await loadOrders();
+          btn.textContent = 'Save Status';
+          btn.disabled = false;
+        }, 1000);
+      } catch(err) {
+        alert('Error: ' + err.message);
+        btn.textContent = 'Save Status';
+        btn.disabled = false;
+      }
+    }
+
+    emailjs.init('0SMai0kepsxfVg2je');
+
+    async function sendEmail() {
+      const subject = document.getElementById('email-subject').value.trim();
+      const message = document.getElementById('email-message').value.trim();
+      const btn = document.getElementById('btn-email');
+      if (!subject || !message) { alert('Please fill subject and message!'); return; }
+      if (!currentOrderId) return;
+      const o = allOrders.find(o => o.id === currentOrderId);
+      if (!o) return;
+      btn.textContent = 'Sending...';
+      btn.disabled = true;
+      try {
+        await emailjs.send('service_ij5br65', 'template_zga47lv', {
+          email: o.email,
+          order_id: o.orderId || currentOrderId,
+          orders: [{ name: o.items || 'Arduino Project', price: o.total || o.amount || 0, units: 1 }],
+          'cost.shipping': 0,
+          'cost.tax': 0,
+          'cost.total': o.total || o.amount || 0,
+          price: o.total || o.amount || 0,
+          name: o.items || 'Arduino Project',
+          units: 1
+        });
+        btn.textContent = '✅ Sent!';
+        document.getElementById('email-subject').value = '';
+        document.getElementById('email-message').value = '';
+        setTimeout(() => { btn.textContent = '📧 Send Email'; btn.disabled = false; }, 2000);
+      } catch(err) {
+        alert('Failed: ' + (err.text || err.message));
+        btn.textContent = '📧 Send Email';
+        btn.disabled = false;
+      }
+    }
+
+    loadOrders();
+  </script>
+</body>
+</html>
