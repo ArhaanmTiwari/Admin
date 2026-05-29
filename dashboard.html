@@ -3,53 +3,54 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard | Arhaan Tech Admin</title>
+  <title>Dashboard | RoboForge.in Admin</title>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'DM Sans', sans-serif; background: #f8fafc; color: #1a1a1a; display: flex; min-height: 100vh; }
+    body { font-family: 'DM Sans', sans-serif; background: #090D18; color: #F1F5F9; display: flex; min-height: 100vh; }
 
     /* SIDEBAR */
-    .sidebar { width: 220px; background: #042C53; min-height: 100vh; padding: 1.5rem 1rem; position: fixed; top: 0; left: 0; display: flex; flex-direction: column; gap: 4px; }
+    .sidebar { width: 220px; background: #0D1525; min-height: 100vh; padding: 1.5rem 1rem; position: fixed; top: 0; left: 0; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid #1E2D45; }
     .sidebar-logo { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: #fff; padding: 0.5rem 0.75rem 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 0.5rem; }
-    .sidebar-logo span { color: #378ADD; }
-    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; color: #85B7EB; font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none; transition: all 0.15s; }
+    .sidebar-logo span { color: #FF5722; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; color: #94A3B8; font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none; transition: all 0.15s; }
     .nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
-    .nav-item.active { background: rgba(55,138,221,0.2); color: #fff; }
+    .nav-item.active { background: rgba(255,87,34,0.2); color: #fff; }
     .nav-icon { font-size: 16px; width: 20px; text-align: center; }
     .sidebar-bottom { margin-top: auto; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.1); }
-    .admin-info { padding: 10px 12px; font-size: 12px; color: #85B7EB; }
+    .admin-info { padding: 10px 12px; font-size: 12px; color: #94A3B8; }
 
     /* MAIN */
     .main { margin-left: 220px; flex: 1; padding: 2rem; }
     .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; }
-    .page-title { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; color: #042C53; }
-    .page-subtitle { font-size: 14px; color: #6b7280; margin-top: 2px; }
-    .date-chip { background: #E6F1FB; color: #042C53; border-radius: 8px; padding: 6px 14px; font-size: 13px; font-weight: 500; }
+    .page-title { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; color: #F1F5F9; }
+    .page-subtitle { font-size: 14px; color: #94A3B8; margin-top: 2px; }
+    .date-chip { background: #1A2A45; color: #22D3EE; border-radius: 8px; padding: 6px 14px; font-size: 13px; font-weight: 500; }
 
     /* STATS GRID */
     .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; margin-bottom: 2rem; }
-    .stat-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 1.5rem; }
+    .stat-card { background: #111C2E; border: 1px solid #1E2D45; border-radius: 16px; padding: 1.5rem; }
     .stat-icon { font-size: 28px; margin-bottom: 12px; }
-    .stat-label { font-size: 13px; color: #6b7280; font-weight: 500; margin-bottom: 4px; }
-    .stat-value { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: #042C53; }
-    .stat-change { font-size: 12px; color: #16a34a; margin-top: 4px; }
+    .stat-label { font-size: 13px; color: #94A3B8; font-weight: 500; margin-bottom: 4px; }
+    .stat-value { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: #FF5722; }
+    .stat-change { font-size: 12px; color: #22D3EE; margin-top: 4px; }
 
     /* CHARTS */
     .charts-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 1.25rem; margin-bottom: 2rem; }
-    .chart-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 1.5rem; }
-    .chart-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; color: #042C53; margin-bottom: 1.25rem; }
+    .chart-card { background: #111C2E; border: 1px solid #1E2D45; border-radius: 16px; padding: 1.5rem; }
+    .chart-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; color: #F1F5F9; margin-bottom: 1.25rem; }
 
     /* RECENT ORDERS */
-    .section-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 1.5rem; margin-bottom: 1.25rem; }
+    .section-card { background: #111C2E; border: 1px solid #1E2D45; border-radius: 16px; padding: 1.5rem; margin-bottom: 1.25rem; }
     .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
-    .section-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; color: #042C53; }
-    .view-all { font-size: 13px; color: #378ADD; cursor: pointer; text-decoration: none; font-weight: 500; }
+    .section-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; color: #F1F5F9; }
+    .view-all { font-size: 13px; color: #22D3EE; cursor: pointer; text-decoration: none; font-weight: 500; }
     table { width: 100%; border-collapse: collapse; }
-    th { text-align: left; font-size: 12px; color: #6b7280; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; padding: 8px 12px; border-bottom: 1px solid #e5e7eb; }
-    td { padding: 12px; font-size: 14px; border-bottom: 1px solid #f1f5f9; }
+    th { text-align: left; font-size: 12px; color: #94A3B8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; padding: 8px 12px; border-bottom: 1px solid #1E2D45; }
+    td { padding: 12px; font-size: 14px; border-bottom: 1px solid #1E2D45; color: #F1F5F9; }
     tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #162035; }
     .status-badge { padding: 3px 10px; border-radius: 100px; font-size: 12px; font-weight: 600; }
     .status-received { background: #dbeafe; color: #1d4ed8; }
     .status-processing { background: #fef3c7; color: #d97706; }
@@ -60,14 +61,14 @@
 <body>
 
   <!-- SIDEBAR -->
-  <div id="loader" style="position:fixed;inset:0;background:#042C53;z-index:9999;display:flex;align-items:center;justify-content:center;">
+  <div id="loader" style="position:fixed;inset:0;background:#090D18;z-index:9999;display:flex;align-items:center;justify-content:center;">
       <div style="text-align:center;color:#fff;font-family:DM Sans,sans-serif;">
         <div style="font-size:32px;margin-bottom:12px">⚡</div>
-        <div style="font-size:16px;font-weight:600;">Arhaan Tech Admin</div>
+        <div style="font-size:16px;font-weight:600;">RoboForge.in Admin</div>
       </div>
     </div>
     <div class="sidebar">
-    <div class="sidebar-logo">Arhaan<span>Tech</span><br><span style="font-size:11px;color:#85B7EB;font-family:DM Sans;font-weight:400;">Admin Panel</span></div>
+    <div class="sidebar-logo">Robo<span>Forge.in</span><br><span style="font-size:11px;color:#94A3B8;font-family:DM Sans;font-weight:400;">Admin Panel</span></div>
     <a href="dashboard.html" class="nav-item active"><span class="nav-icon">📊</span> Dashboard</a>
     <a href="orders.html" class="nav-item"><span class="nav-icon">📦</span> Orders</a>
     <a href="customers.html" class="nav-item"><span class="nav-icon">👥</span> Customers</a>
@@ -191,7 +192,7 @@
           datasets: [{
             label: 'Orders',
             data,
-            backgroundColor: '#378ADD',
+            backgroundColor: '#FF5722',
             borderRadius: 6
           }]
         },
